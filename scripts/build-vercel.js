@@ -30,7 +30,7 @@ async function buildVercel() {
     await fs.copyFile(path.join(projectRoot, file), path.join(publicDirectory, file));
   }
 
-  for (const directory of ["images", "arsip"]) {
+  for (const directory of ["images"]) {
     await fs.cp(path.join(projectRoot, directory), path.join(publicDirectory, directory), {
       recursive: true,
     });
