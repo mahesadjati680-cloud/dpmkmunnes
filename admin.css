@@ -430,6 +430,30 @@ select:focus {
 .button:active:not(:disabled) { transform: scale(.98); }
 .admin-footer { border-top-color: rgba(11,24,73,.1); }
 
+input[type="date"] {
+  min-height: 48px;
+  cursor: pointer;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  padding: 5px;
+  cursor: pointer;
+}
+
+.admin-page .admin-header,
+.admin-page .login-panel:not([hidden]),
+.admin-page .dashboard-heading,
+.admin-page .dashboard-panel:not([hidden]),
+.admin-page .admin-tabs,
+.admin-page .dashboard-notice,
+.admin-page .news-item,
+.admin-page .content-form-section,
+.admin-page .content-item-card {
+  animation: none !important;
+}
+
 @keyframes admin-ornament-float {
   from { translate: 0 7px; }
   to { translate: 0 -7px; }

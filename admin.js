@@ -8,6 +8,7 @@ const dashboard = document.querySelector("#dashboard");
 const dashboardStatus = document.querySelector("#dashboard-status");
 const logoutButton = document.querySelector("#logout-button");
 const newsForm = document.querySelector("#news-form");
+const newsDateInput = document.querySelector("#news-date");
 const newsList = document.querySelector("#news-list");
 const newsCount = document.querySelector("#news-count");
 const newsFormStatus = document.querySelector("#news-form-status");
@@ -78,6 +79,11 @@ function formatNewsDate(date) {
     : new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(parsed);
 }
 
+function localDateInputValue() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 function renderNews(items) {
   newsItemsById.clear();
   newsList.replaceChildren();
@@ -143,11 +149,14 @@ async function loadContent() {
 
 function resetNewsForm() {
   newsForm.reset();
+  newsDateInput.value = localDateInputValue();
   document.querySelector("#news-id").value = "";
   document.querySelector("#news-form-heading").textContent = "Tambah berita";
   document.querySelector("#news-cancel-edit").hidden = true;
   setStatus(newsFormStatus, "");
 }
+
+resetNewsForm();
 
 function editNews(item) {
   document.querySelector("#news-id").value = item.id;

@@ -14,14 +14,10 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="admin.css" />
-    <script src="vendor/gsap/gsap.min.js" defer></script>
-    <script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
     <script src="admin.js" defer></script>
     <script src="reset-password.js" defer></script>
-    <script src="gsap-secondary-effects.js" defer></script>
-    <script src="magnetic.js" defer></script>
   </head>
-  <body>
+  <body class="admin-page">
     <a class="skip-link" href="#main-content">Lewati ke konten</a>
     <header class="admin-header">
       <a class="admin-brand" href="index.html">
@@ -111,7 +107,11 @@
               <label for="news-content">Isi berita (opsional)</label>
               <textarea id="news-content" name="content" rows="8" maxlength="10000" placeholder="Tuliskan isi berita lengkap. Jika dikosongkan, ringkasan akan ditampilkan."></textarea>
               <div class="form-row">
-                <div><label for="news-date">Tanggal</label><input id="news-date" name="date" type="date" required /></div>
+                <div>
+                  <label for="news-date">Tanggal publikasi</label>
+                  <input id="news-date" name="date" type="date" aria-describedby="news-date-help" required />
+                  <p class="field-help" id="news-date-help">Terisi hari ini. Ubah tanggal jika berita diterbitkan pada hari lain.</p>
+                </div>
                 <div><label for="news-image-alt">Teks alternatif gambar</label><input id="news-image-alt" name="alt" maxlength="300" /></div>
               </div>
               <label for="news-image">URL gambar (opsional)</label>
