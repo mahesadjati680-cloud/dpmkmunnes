@@ -2257,35 +2257,36 @@ body::after {
     }
   }
 
-/* Final hand-drawn vector art overrides */
+/* Intro splash shares the active home hero image and visual treatment. */
 .intro-splash {
-  background:
-    radial-gradient(circle at 50% 42%, rgba(245,184,46,.24), transparent 28%),
-    linear-gradient(135deg, #F8EEDC 0%, #EAD2A9 100%);
-  color: var(--navy);
+  background: #081431;
+  color: #F8EEDC;
 }
 .intro-splash::after {
-  inset: 12% 8% 12% 58%;
-  background: url("images/gavel-illustration.svg") center / contain no-repeat;
-  border: 0;
-  opacity: .95;
-  animation: none;
+  inset: -4%;
+  background:
+    radial-gradient(ellipse at 30% 38%, rgba(232,186,89,.28), transparent 36%),
+    linear-gradient(90deg, rgba(4,12,34,.78) 0%, rgba(4,12,34,.52) 43%, rgba(4,12,34,.08) 100%),
+    linear-gradient(0deg, rgba(4,12,34,.44), transparent 42%),
+    var(--intro-splash-image, url("images/tugu-unnes.jpg")) center 48% / cover no-repeat;
+  opacity: 1;
+  animation: intro-splash-photo-drift 12s ease-in-out infinite alternate;
 }
 .intro-splash::before {
   background:
-    radial-gradient(circle at 12% 18%, rgba(146,80,47,.14) 0 5px, transparent 6px),
-    radial-gradient(circle at 82% 28%, rgba(245,184,46,.25) 0 10px, transparent 11px);
-  background-size: 44px 44px, 96px 96px;
+    radial-gradient(ellipse at center, transparent 42%, rgba(4,12,39,.2) 100%);
 }
-.intro-splash-content h1,
-.intro-splash-subtitle { color: var(--navy); }
-.intro-splash-subtitle { color: var(--warm-brown); }
-.intro-splash-progress span { background: var(--gold); }
+.intro-splash-content h1 { color: #F8EEDC; }
+.intro-splash-subtitle,
+.intro-splash-progress span { color: #e8ba59; }
+.intro-splash-subtitle { color: #e8ba59; }
+.intro-splash-progress span { background: #e8ba59; }
 .intro-splash-skip {
-  border: 2px solid var(--navy);
-  background: var(--gold);
-  color: var(--navy);
-  box-shadow: 4px 4px 0 var(--navy);
+  border: 1px solid rgba(255,248,231,.68);
+  background: rgba(245,184,46,.82);
+  color: #101D4A;
+  box-shadow: 0 10px 24px rgba(7,20,61,.18);
+  backdrop-filter: blur(8px);
 }
 
 .topline { background: var(--navy); }

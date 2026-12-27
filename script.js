@@ -71,6 +71,15 @@ const heroDotsContainer = document.querySelector(".hero-dots");
 const slideTotal = document.querySelector("#slide-total");
 let activeSlide = 0;
 let activeQuote = 0;
+const introSplashElement = document.querySelector("#intro-splash");
+
+function updateIntroSplashBackground(image) {
+  const imageUrl = safeImageUrl(image);
+  if (!introSplashElement || !imageUrl) return;
+  introSplashElement.style.setProperty("--intro-splash-image", `url("${imageUrl}")`);
+}
+
+updateIntroSplashBackground(stories[0]?.image);
 
 const monthlyNewsTitle = document.querySelector("#monthly-news-title");
 let revealObserver = null;
@@ -321,6 +330,7 @@ function applySiteContent(content) {
     : [];
 
   if (heroSlides.length) stories = heroSlides;
+  updateIntroSplashBackground(stories[activeSlide]?.image || stories[0]?.image);
   quotes = homepageQuotes;
 
   renderLegislationContent(content.legislation);
@@ -1369,6 +1379,7 @@ if (heroTitle && heroDescription && heroImageLayers.length && slideCurrent) {
   function showSlide(index) {
     activeSlide = (index + stories.length) % stories.length;
     const story = stories[activeSlide];
+    updateIntroSplashBackground(story.image);
     const nextImageLayer = (visibleImageLayer + 1) % heroImageLayers.length;
     const incomingLayer = heroImageLayers[nextImageLayer];
     const outgoingLayer = heroImageLayers[visibleImageLayer];
