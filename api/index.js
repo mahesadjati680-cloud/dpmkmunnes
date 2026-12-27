@@ -1,8 +1,7 @@
 const { connectToDatabase } = require("../database");
 const app = require("../server");
-const serverless = require("serverless-http");
 
-const expressHandler = serverless(app);
+
 
 let databaseReady;
 
@@ -33,7 +32,7 @@ module.exports = async (request, response) => {
     console.error("Vercel database connection failed:", error.name || error.message);
   }
   try {
-    return await expressHandler(request, response);
+    return app(request, response);
   } catch (error) {
     console.error("Vercel Express handler failed:", error.name || error.message);
     if (!response.headersSent) {
