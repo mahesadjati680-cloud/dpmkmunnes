@@ -6,6 +6,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const helmet = require("helmet");
 const mongoose = require("mongoose");
+const { hashPassword, verifyPassword } = require("./admin-auth");
 const { connectToDatabase } = require("./database");
 
 const app = express();
@@ -448,7 +449,7 @@ app.post("/api/admin/password/reset", adminPasswordResetLimiter, requireSameOrig
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     Buffer.byteLength(password, "utf8") > 1024 ||
-    Array.from(password).length < 16
+    Array.from(password).length < 8
   ) {
     return res.status(400).json({
       error: "Data pemulihan tidak valid. Periksa nama pengguna, email, kode pemulihan, dan kata sandi baru.",
