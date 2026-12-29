@@ -838,8 +838,10 @@ function renderLegislationContent(content) {
       }
     }
     const documentNote = document.querySelector("#law-document-note");
-    if (documentNote && typeof documentContent.note === "string") {
-      documentNote.textContent = documentContent.note;
+    if (documentNote) {
+      documentNote.textContent =
+        (typeof documentContent.note === "string" && documentContent.note.trim()) ||
+        [documentContent.title, documentContent.number].filter(Boolean).join(" — ");
     }
 
     const sections = Array.isArray(documentContent.sections)
@@ -939,6 +941,26 @@ function renderLegislationContent(content) {
       )
     : [];
   const documentById = new Map(documents.map((item) => [item.id, item]));
+  const documentPicker = document.querySelector("#law-document-picker");
+  const documentSelect = document.querySelector("#law-document-select");
+  if (documentPicker && documentSelect && documents.length) {
+    documents.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.number ? `${item.title} — ${item.number}` : item.title;
+      documentSelect.append(option);
+    });
+    documentPicker.hidden = false;
+  }
+  const setSelectedDocument = (item, updateUrl = false) => {
+    if (!item) return;
+    if (documentSelect) documentSelect.value = item.id;
+    if (updateUrl) {
+      const selectedUrl = new URL(window.location.href);
+      selectedUrl.searchParams.set("document", item.id);
+      window.history.replaceState(window.history.state, "", selectedUrl);
+    }
+  };
   const linkedDocumentId = bills.find(
     (bill) => bill && typeof bill.documentId === "string" && documentById.has(bill.documentId),
   )?.documentId;
@@ -948,13 +970,22 @@ function renderLegislationContent(content) {
     (typeof content.activeDocumentId === "string" && documentById.get(content.activeDocumentId)) ||
     (linkedDocumentId && documentById.get(linkedDocumentId)) ||
     documents[0];
+  setSelectedDocument(initialDocument);
   renderDocument(initialDocument);
+
+  documentSelect?.addEventListener("change", () => {
+    const selectedDocument = documentById.get(documentSelect.value);
+    if (!selectedDocument) return;
+    setSelectedDocument(selectedDocument, true);
+    renderDocument(selectedDocument);
+  });
 
   document.querySelectorAll("#bill-list [data-legislation-document]").forEach((link) => {
     link.addEventListener("click", (event) => {
       const selectedDocument = documentById.get(link.dataset.legislationDocument);
       if (!selectedDocument) return;
       event.preventDefault();
+      setSelectedDocument(selectedDocument, true);
       renderDocument(selectedDocument);
       document.querySelector("#baca-undang-undang")?.scrollIntoView({ behavior: "smooth" });
     });
