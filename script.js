@@ -460,9 +460,16 @@ newsDetailDialog.innerHTML = `
       <p class="news-detail-meta"><span></span><time></time></p>
       <h2 id="news-detail-title"></h2>
       <div class="news-detail-body"></div>
+      <div class="news-detail-actions">
+        <button class="button button-primary news-share-story" type="button">Bagikan sebagai Story</button>
+        <button class="button button-outline news-download-story" type="button">Unduh gambar Story</button>
+        <p class="news-share-status" role="status" aria-live="polite"></p>
+        <p class="news-share-note">Instagram tidak mengizinkan situs membagikan Story tanpa konfirmasi. Pilih Instagram dari menu berbagi atau unggah gambar yang diunduh.</p>
+      </div>
     </article>
   </div>`;
 document.body.append(newsDetailDialog);
+let activeNewsItem = null;
 
 newsDetailDialog.querySelector(".news-detail-close").addEventListener("click", () => {
   newsDetailDialog.close();
@@ -477,12 +484,252 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+function linkifyNewsText(value) {
+  return String(value ?? "").replace(/https?:\/\/[^\s<]+|www\.[^\s<]+/gi, (match) => {
+    const urlText = match.replace(/[.,!?;:)\]}]+$/, "");
+    const trailingText = match.slice(urlText.length);
+    if (!urlText) return escapeHtml(match);
+
+    const href = urlText.startsWith("www.") ? `https://${urlText}` : urlText;
+    let safeHref = "";
+    try {
+      const parsedUrl = new URL(href);
+      if (parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:") {
+        safeHref = parsedUrl.href;
+      }
+    } catch {
+      safeHref = "";
+    }
+
+    if (!safeHref) return escapeHtml(match);
+    return `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(urlText)}</a>${escapeHtml(trailingText)}`;
+  });
+}
+
+function getNewsShareUrl(item) {
+  const url = new URL("news.html", window.location.href);
+  url.hash = String(item.id);
+  return url.href;
+}
+
+function drawWrappedCanvasText(context, value, x, y, maxWidth, lineHeight, maxLines) {
+  const words = String(value).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+
+  words.forEach((word) => {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && context.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  });
+  if (line) lines.push(line);
+
+  const visibleLines = lines.slice(0, maxLines);
+  if (lines.length > maxLines) {
+    let lastLine = visibleLines[maxLines - 1];
+    while (lastLine && context.measureText(`${lastLine}…`).width > maxWidth) {
+      lastLine = lastLine.slice(0, -1);
+    }
+    visibleLines[maxLines - 1] = `${lastLine.trimEnd()}…`;
+  }
+  visibleLines.forEach((text, index) => context.fillText(text, x, y + index * lineHeight));
+  return y + visibleLines.length * lineHeight;
+}
+
+function drawRoundedRect(context, x, y, width, height, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.lineTo(x + width - radius, y);
+  context.quadraticCurveTo(x + width, y, x + width, y + radius);
+  context.lineTo(x + width, y + height - radius);
+  context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  context.lineTo(x + radius, y + height);
+  context.quadraticCurveTo(x, y + height, x, y + height - radius);
+  context.lineTo(x, y + radius);
+  context.quadraticCurveTo(x, y, x + radius, y);
+  context.closePath();
+}
+
+function createNewsStoryBlob(item) {
+  return new Promise((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      reject(new Error("Peramban tidak dapat membuat gambar Story."));
+      return;
+    }
+
+    const background = context.createLinearGradient(0, 0, 1080, 1920);
+    background.addColorStop(0, "#101d50");
+    background.addColorStop(0.58, "#182c68");
+    background.addColorStop(1, "#081431");
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "rgba(242, 190, 91, 0.13)";
+    context.beginPath();
+    context.arc(1000, 160, 360, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(255, 255, 255, 0.06)";
+    context.beginPath();
+    context.arc(90, 1770, 280, 0, Math.PI * 2);
+    context.fill();
+
+    const logo = document.querySelector(".brand-emblem");
+    if (logo?.complete && logo.naturalWidth) {
+      context.save();
+      context.beginPath();
+      context.arc(126, 150, 52, 0, Math.PI * 2);
+      context.clip();
+      context.drawImage(logo, 74, 98, 104, 104);
+      context.restore();
+    } else {
+      context.fillStyle = "#f2be5b";
+      context.font = "700 36px 'DM Sans', sans-serif";
+      context.fillText("DPM", 82, 162);
+    }
+    context.fillStyle = "#fff8e9";
+    context.font = "700 26px 'DM Sans', sans-serif";
+    context.fillText("DEWAN PERWAKILAN MAHASISWA", 205, 137);
+    context.fillStyle = "rgba(255, 248, 233, .76)";
+    context.font = "400 22px 'DM Sans', sans-serif";
+    context.fillText("KELUARGA MAHASISWA UNNES", 205, 174);
+
+    drawRoundedRect(context, 68, 274, 944, 1330, 32);
+    context.fillStyle = "#fffaf0";
+    context.fill();
+    context.fillStyle = "#a26b2f";
+    context.font = "700 22px 'DM Sans', sans-serif";
+    context.fillText(
+      String(item.label || "BERITA DPM KM UNNES").toLocaleUpperCase("id-ID"),
+      128,
+      370,
+      824,
+    );
+
+    const dateText = isValidArchiveDate(item.date)
+      ? archiveDateFormatter.format(new Date(`${item.date}T12:00:00`))
+      : item.date || "";
+    context.fillStyle = "#68728a";
+    context.font = "500 22px 'DM Sans', sans-serif";
+    context.fillText(dateText, 128, 418);
+
+    context.fillStyle = "#101d50";
+    context.font = "600 62px 'Playfair Display', Georgia, serif";
+    drawWrappedCanvasText(context, item.title || "Berita DPM KM UNNES", 128, 526, 824, 78, 4);
+
+    context.fillStyle = "#d5a74e";
+    context.fillRect(128, 864, 88, 6);
+    const storyText = String(item.description || item.content || "")
+      .replace(/https?:\/\/\S+|www\.\S+/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    context.fillStyle = "#46516c";
+    context.font = "400 32px 'DM Sans', sans-serif";
+    drawWrappedCanvasText(context, storyText || "Baca informasi lengkap dari DPM KM UNNES.", 128, 938, 824, 48, 9);
+
+    drawRoundedRect(context, 128, 1420, 824, 102, 18);
+    context.fillStyle = "#101d50";
+    context.fill();
+    context.fillStyle = "#fff8e9";
+    context.font = "700 22px 'DM Sans', sans-serif";
+    context.fillText("BACA BERITA LENGKAP", 164, 1463);
+    context.fillStyle = "#f2be5b";
+    context.font = "500 18px 'DM Sans', sans-serif";
+    context.fillText(new URL(window.location.href).host, 164, 1496);
+
+    context.fillStyle = "rgba(255, 248, 233, .68)";
+    context.font = "500 18px 'DM Sans', sans-serif";
+    context.fillText("TRANSPARANSI  ·  REPRESENTASI  ·  PELAYANAN", 128, 1690);
+    context.fillStyle = "#f2be5b";
+    context.fillRect(128, 1730, 824, 2);
+    context.fillStyle = "rgba(255, 248, 233, .72)";
+    context.font = "400 18px 'DM Sans', sans-serif";
+    context.fillText("DPM KM UNNES  •  Universitas Negeri Semarang", 128, 1772);
+
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Gambar Story tidak berhasil dibuat."));
+    }, "image/png");
+  });
+}
+
+function downloadNewsStory(blob, item) {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = `story-dpm-${String(item.id).replace(/[^a-z0-9_-]/gi, "-")}.png`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+async function shareNewsStory() {
+  if (!activeNewsItem) return;
+  const status = newsDetailDialog.querySelector(".news-share-status");
+  const shareButton = newsDetailDialog.querySelector(".news-share-story");
+  shareButton.disabled = true;
+  status.textContent = "Menyiapkan gambar Story…";
+
+  try {
+    const blob = await createNewsStoryBlob(activeNewsItem);
+    const file = new File([blob], "story-dpm-km-unnes.png", { type: "image/png" });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: activeNewsItem.title,
+        text: `Berita DPM KM UNNES: ${activeNewsItem.title}`,
+      });
+      status.textContent = "Gambar Story siap dibagikan.";
+      return;
+    }
+
+    downloadNewsStory(blob, activeNewsItem);
+    const shareUrl = getNewsShareUrl(activeNewsItem);
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      status.textContent = "Gambar Story diunduh dan tautan berita disalin. Unggah gambar ke Instagram Story.";
+    } else {
+      status.textContent = "Gambar Story diunduh. Unggah ke Instagram Story dan salin tautan berita dari halaman ini.";
+    }
+  } catch (error) {
+    if (error.name === "AbortError") {
+      status.textContent = "Berbagi dibatalkan.";
+      return;
+    }
+    console.error("Gambar Story berita tidak dapat dibagikan:", error);
+    status.textContent = "Gambar Story tidak berhasil dibuat. Coba lagi atau muat ulang halaman.";
+  } finally {
+    shareButton.disabled = false;
+  }
+}
+
+newsDetailDialog.querySelector(".news-share-story").addEventListener("click", shareNewsStory);
+newsDetailDialog.querySelector(".news-download-story").addEventListener("click", async () => {
+  const status = newsDetailDialog.querySelector(".news-share-status");
+  if (!activeNewsItem) return;
+  try {
+    const blob = await createNewsStoryBlob(activeNewsItem);
+    downloadNewsStory(blob, activeNewsItem);
+    status.textContent = "Gambar Story berhasil diunduh.";
+  } catch (error) {
+    console.error("Gambar Story berita tidak dapat diunduh:", error);
+    status.textContent = "Gambar Story tidak berhasil dibuat. Coba lagi atau muat ulang halaman.";
+  }
+});
+
 function openNewsDetail(item) {
   if (typeof newsDetailDialog.showModal !== "function") {
     window.location.href = `news.html#${encodeURIComponent(item.id)}`;
     return;
   }
 
+  activeNewsItem = item;
+  newsDetailDialog.querySelector(".news-share-status").textContent = "";
   const cover = newsDetailDialog.querySelector(".news-detail-cover");
   const image = cover.querySelector("img");
   const imageUrl = safeImageUrl(item.image);
@@ -510,7 +757,7 @@ function openNewsDetail(item) {
   const paragraphs = String(articleText || "")
     .trim()
     .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.split(/\r?\n/).map(escapeHtml).join("<br>"))
+    .map((paragraph) => paragraph.split(/\r?\n/).map(linkifyNewsText).join("<br>"))
     .filter(Boolean);
   newsDetailDialog.querySelector(".news-detail-body").innerHTML =
     paragraphs.map((paragraph) => `<p>${paragraph}</p>`).join("");
@@ -535,6 +782,18 @@ function updateArchiveItems() {
   );
   renderNewsTicker();
   renderArchiveContent();
+  let sharedNewsId = "";
+  try {
+    sharedNewsId = decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    sharedNewsId = "";
+  }
+  if (sharedNewsId && !newsDetailDialog.open) {
+    const sharedNews = archiveItemsByDate.find(
+      (item) => item.category === "news" && String(item.id) === sharedNewsId,
+    );
+    if (sharedNews) openNewsDetail(sharedNews);
+  }
 }
 
 function parseLawText(source) {
